@@ -1,0 +1,18 @@
+#ifndef DB_H
+#define DB_H
+
+#define MAX_NAME 50
+#define MAX_EMAIL 100
+#define DB_FILE "users.db"
+
+typedef struct {
+    int id;
+    char name[MAX_NAME];
+    char email[MAX_EMAIL];
+} User;
+
+void add_user(const char *name, const char *email);
+void list_users();
+void delete_user(int id);
+
+#endif
