@@ -19,35 +19,9 @@ int main() {
         return 1;
     }
 
-    char *sql = "CREATE TABLE IF NOT EXISTS Components("
+    char *sql = "CREATE TABLE IF NOT EXISTS Equipmentts("
                 "id INTEGER PRIMARY KEY AUTOINCREMENT,"
-                "name TEXT NOT NULL,"
-                "type TEXT NOT NULL,"
-                "location TEXT NOT NULL);";
-
-    rc = sqlite3_exec(db, sql, callback, 0, NULL);
-    if (rc != SQLITE_OK) {
-        fprintf(stderr, "Ошибка при создании таблицы: %s\\n", sqlite3_errmsg(db));
-        sqlite3_close(db);
-        return 1;
-    }
-
-    sql = "CREATE TABLE IF NOT EXISTS Systems("
-          "id INTEGER PRIMARY KEY AUTOINCREMENT,"
-          "name TEXT NOT NULL);";
-
-    rc = sqlite3_exec(db, sql, callback, 0, NULL);
-    if (rc != SQLITE_OK) {
-        fprintf(stderr, "Ошибка при создании таблицы: %s\\n", sqlite3_errmsg(db));
-        sqlite3_close(db);
-        return 1;
-    }
-
-    sql = "CREATE TABLE IF NOT EXISTS ComponentSystem("
-          "component_id INTEGER,"
-          "system_id INTEGER,"
-          "FOREIGN KEY(component_id) REFERENCES Components(id),"
-          "FOREIGN KEY(system_id) REFERENCES Systems(id));";
+                "name TEXT NOT NULL);";
 
     rc = sqlite3_exec(db, sql, callback, 0, NULL);
     if (rc != SQLITE_OK) {
