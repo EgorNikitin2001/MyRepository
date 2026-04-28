@@ -1,0 +1,61 @@
+#include <stdio.h>
+#include <sqlite3.h>
+
+static int callback(void *data, int argc, char **argv, char **azColName) {
+    for (int i = 0; i < argc; i++) {
+        printf("%s = %s\\n", azColName[i], argv[i] ? argv[i] : "NULL");
+    }
+    printf("\\n");
+    return 0;
+}
+
+int main() {
+    sqlite3 *db;
+    int rc;
+
+    rc = sqlite3_open("tem7a.db", &db);
+    if (rc) {
+        fprintf(stderr, "Не могу открыть базу данных: %s\\n", sqlite3_errmsg(db));
+        return 1;
+    }
+
+    char *sql = "CREATE TABLE IF NOT EXISTS Components("
+                "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                "name TEXT NOT NULL,"
+                "type TEXT NOT NULL,"
+                "location TEXT NOT NULL);";
+
+    rc = sqlite3_exec(db, sql, callback, 0, NULL);
+    if (rc != SQLITE_OK) {
+        fprintf(stderr, "Ошибка при создании таблицы: %s\\n", sqlite3_errmsg(db));
+        sqlite3_close(db);
+        return 1;
+    }
+
+    sql = "CREATE TABLE IF NOT EXISTS Systems("
+          "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+          "name TEXT NOT NULL);";
+
+    rc = sqlite3_exec(db, sql, callback, 0, NULL);
+    if (rc != SQLITE_OK) {
+        fprintf(stderr, "Ошибка при создании таблицы: %s\\n", sqlite3_errmsg(db));
+        sqlite3_close(db);
+        return 1;
+    }
+
+    sql = "CREATE TABLE IF NOT EXISTS ComponentSystem("
+          "component_id INTEGER,"
+          "system_id INTEGER,"
+          "FOREIGN KEY(component_id) REFERENCES Components(id),"
+          "FOREIGN KEY(system_id) REFERENCES Systems(id));";
+
+    rc = sqlite3_exec(db, sql, callback, 0, NULL);
+    if (rc != SQLITE_OK) {
+        fprintf(stderr, "Ошибка при создании таблицы: %s\\n", sqlite3_errmsg(db));
+        sqlite3_close(db);
+        return 1;
+    }
+
+    sqlite3_close(db);
+    return 0;
+}
