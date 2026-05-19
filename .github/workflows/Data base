@@ -1,35 +1,113 @@
 #include <stdio.h>
-#include <sqlite3.h>
+#include <stdlib.h>
+#include <string.h>
 
-static int callback(void *data, int argc, char **argv, char **azColName) {
-    for (int i = 0; i < argc; i++) {
-        printf("%s = %s\\n", azColName[i], argv[i] ? argv[i] : "NULL");
-    }
-    printf("\\n");
-    return 0;
+/* --- Настройки и константы --- */
+#define MAX_RECORDS 100
+#define FILENAME "tem7a_db.dat"
+
+/* --- Структура одной записи об оборудовании --- */
+typedef struct {
+    int id;                     // Уникальный номер записи
+    char appellation[500];      // Наименование, спецификация
+    int count;                  // Количество
+    int number;                 // Заводской номер
+    char date[11];              // Дата (ДД.ММ.ГГГГ)
+    int locomotive_number;      // Номер тепловоза
+} Tem7aRecord;
+
+/* --- Структура всей базы данных --- */
+typedef struct {
+    Tem7aRecord records[MAX_RECORDS];
+    int count;
+} Tem7aDatabase;
+
+/* --- Инициализация базы данных --- */
+void db_init(Tem7aDatabase *db) {
+    db->count = 0;
 }
 
+/* --- Добавление новой записи в базу --- */
+int db_add_record(Tem7aDatabase *db, Tem7aRecord record) {
+    if (db->count >= MAX_RECORDS) {
+        printf("База данных переполнена! Не удалось добавить запись.\\n");
+        return 0;
+    }
+    record.id = db->count + 1; // Автоматическая нумерация
+    db->records[db->count++] = record;
+    return 1;
+}
+
+/* --- Сохранение базы в бинарный файл --- */
+void db_save_to_file(Tem7aDatabase *db) {
+    FILE *file = fopen(FILENAME, "wb");
+    if (!file) {
+        printf("Ошибка открытия файла для записи!\\n");
+        return;
+    }
+    fwrite(&db->count, sizeof(int), 1, file);
+    fwrite(db->records, sizeof(Tem7aRecord), db->count, file);
+    fclose(file);
+    printf("База данных успешно сохранена в файл '%s'.\\n", FILENAME);
+}
+
+/* --- Загрузка базы из бинарного файла --- */
+int db_load_from_file(Tem7aDatabase *db) {
+    FILE *file = fopen(FILENAME, "rb");
+    if (!file) return 0;
+    fread(&db->count, sizeof(int), 1, file);
+    fread(db->records, sizeof(Tem7aRecord), db->count, file);
+    fclose(file);
+    return 1;
+}
+
+/* --- Вывод всех записей на экран --- */
+void db_print_all(Tem7aDatabase *db) {
+    if (db->count == 0) {
+        printf("В базе данных пока нет записей.\\n");
+        return;
+    }
+    printf("\\n--- Содержимое базы данных (ТЭМ7А) ---\\n");
+    for (int i = 0; i < db->count; i++) {
+        Tem7aRecord r = db->records[i];
+        printf(
+            "ID: %d | Наименование: %s | Количество: %d | Заводской номер: %d | Дата изготовления: %s | Номер тепловоза: %d\\n",
+            r.id, r.appellation, r.count, r.number, r.date, r.locomotive_number
+        );
+    }
+}
+
+/* --- Основная функция программы (демонстрация работы) --- */
 int main() {
-    sqlite3 *db;
-    int rc;
+    Tem7aDatabase db;
+    db_init(&db);
 
-    rc = sqlite3_open("tem7a.db", &db);
-    if (rc) {
-        fprintf(stderr, "Не могу открыть базу данных: %s\\n", sqlite3_errmsg(db));
-        return 1;
+    /* Попытка загрузить существующую базу */
+    if (db_load_from_file(&db)) {
+        printf("База данных успешно загружена из файла '%s'.\\n", FILENAME);
+    } else {
+        printf("Файл базы данных не найден. Создаём новую пустую базу.\\n");
     }
 
-    char *sql = "CREATE TABLE IF NOT EXISTS Equipmentts("
-                "id INTEGER PRIMARY KEY AUTOINCREMENT,"
-                "name TEXT NOT NULL);";
+    /* Пример добавления новой записи */
+    Tem7aRecord new_record = {
+        .id = 1,
+        .appellation = "uoi",
+        .count = 1,
+        .number = 1,
+        .date = "17.04.2026",
+        .locomotive_number = 531
+    };
 
-    rc = sqlite3_exec(db, sql, callback, 0, NULL);
-    if (rc != SQLITE_OK) {
-        fprintf(stderr, "Ошибка при создании таблицы: %s\\n", sqlite3_errmsg(db));
-        sqlite3_close(db);
-        return 1;
+    if (db_add_record(&db, new_record)) {
+        printf("Новая запись успешно добавлена.\\n");
     }
 
-    sqlite3_close(db);
+    /* Вывод всех записей */
+    db_print_all(&db);
+
+    /* Сохранение изменений в файл */
+    db_save_to_file(&db);
+
     return 0;
 }
